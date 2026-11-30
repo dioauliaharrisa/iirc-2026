@@ -1,300 +1,361 @@
 <script setup lang="ts">
-// import type { AccordionItem } from "@nuxt/ui";
-
-// import photos from "../../../codeUrlPhoto.json";
-
 import PublicGoogleSheetsParser from "public-google-sheets-parser";
 
-const options1 = {
-  sheetName: "Display_Profile_P1",
-  useFormat: true,
-};
-const options2 = {
-  sheetName: "Display_Profile_P2", // 4545
-  useFormat: true,
-};
-const parser1 = new PublicGoogleSheetsParser(
-  "1dL4cYaN3_5p7RGndKyIg14YcEwwcZSMedk5-QCJfMBE",
-  options1
-);
-const parser2 = new PublicGoogleSheetsParser(
-  "1dL4cYaN3_5p7RGndKyIg14YcEwwcZSMedk5-QCJfMBE",
-  options2
-);
+const SHEET_ID = "1dL4cYaN3_5p7RGndKyIg14YcEwwcZSMedk5-QCJfMBE";
+const sheet = (sheetName: string) =>
+  new PublicGoogleSheetsParser(SHEET_ID, { sheetName, useFormat: true });
 
 const route = useRoute();
+const router = useRouter();
 const id = route.params.id as string;
 
-const profile = ref<{ [key: string]: string } | null>(null);
-const profile2 = ref<{ [key: string]: string } | null>(null);
-
-parser1.parse().then((data) => {
-  const foundData = data.find((row) => row.id === id) || null;
-
-  const chartData = Object.entries(foundData)
-    .filter(([key]) => !isNaN(Number(key)))
-    .map(([key, value], index) => {
-      const [rank, score] = value.split(",").map((v) => v.trim());
-      return {
-        date: `${index + 1}`,
-        score: Number(rank),
-        rank: Number(score),
-      };
-    });
-
-  const totals = Object.fromEntries(
-    Object.entries(foundData).filter(([k]) => k.startsWith("tot_"))
-  );
-
-  const chartData2 = Object.keys(totals).map((key, i) => {
-    const split = totals[key].split(", ");
-    return { date: String(i + 1), score: Number(split[1]) };
+// Name and country
+const player = ref<{ name: string; country: string } | null>(null);
+sheet("Display_Profile_P1")
+  .parse()
+  .then((data) => {
+    const row = data.find((r) => r.id === id);
+    if (row) player.value = { name: row.name, country: row.country };
   });
 
-  const merged = {
-    ...foundData,
-    chartData,
-    chartData2,
-  };
+// Totals and rates
+const stats = ref<Record<string, string> | null>(null);
+sheet("Display_Profile_P2")
+  .parse()
+  .then((data) => {
+    stats.value = data.find((r) => r.id === id) ?? null;
+  });
 
-  profile.value = merged;
-});
-
-parser2.parse().then((data) => {
-  const foundData = data.find((row) => row.id === id) || null;
-  const filtered = Object.fromEntries(
-    Object.entries(foundData).filter(([key]) => key !== "id")
-  );
-  profile2.value = filtered;
-});
-
-// Every table this player sat at, per hanchan (same data as table-result, no photos)
-const parser3 = new PublicGoogleSheetsParser(
-  "1dL4cYaN3_5p7RGndKyIg14YcEwwcZSMedk5-QCJfMBE",
-  { sheetName: "Display_Match_Up", useFormat: true }
-);
-
-type MatchPlayer = TablePlayer;
-const matches = ref<{ label: string; table: string; players: MatchPlayer[] }[]>(
-  []
-);
+// Every table this player sat at, per hanchan
+type Match = { label: string; table: string; players: TablePlayer[] };
+const matches = ref<Match[]>([]);
+const loadingMatches = ref(true);
 
 const generateTableName = (i: number, label: string) => {
-  if (i === 0 && (label === "Hanchan 11" || label === "Hanchan 12"))
-    return "Final Table 1";
-  if (i === 1 && (label === "Hanchan 11" || label === "Hanchan 12"))
-    return "Final Table 2";
+  if (label === "Hanchan 11" || label === "Hanchan 12") {
+    if (i === 0) return "Final Table 1";
+    if (i === 1) return "Final Table 2";
+  }
   return `Table ${i + 1}`;
 };
 
-parser3.parse().then((data) => {
-  const result: { label: string; table: string; players: MatchPlayer[] }[] =
-    [];
-  data.forEach((row, index) => {
-    const label = `Hanchan ${index + 1}`;
-    Object.values(row).forEach((value, i) => {
-      const players = parseTablePlayers(value);
-      if (!players.some((p) => p.id === id)) return;
-      result.push({
-        label,
-        table: generateTableName(i, label),
-        players,
+sheet("Display_Match_Up")
+  .parse()
+  .then((data) => {
+    const result: Match[] = [];
+    data.forEach((row, index) => {
+      const label = `Hanchan ${index + 1}`;
+      Object.values(row).forEach((value, i) => {
+        const players = parseTablePlayers(value);
+        if (players.some((p) => p.id === id))
+          result.push({ label, table: generateTableName(i, label), players });
       });
     });
-  });
-  matches.value = result;
+    matches.value = result;
+  })
+  .finally(() => (loadingMatches.value = false));
+
+// Helpers
+const toNumber = (v: unknown) => {
+  const text = String(v ?? "").replace(/[+,%\s]/g, "");
+  if (!text) return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+};
+const signed = (v: unknown) => {
+  const n = toNumber(v);
+  if (n === null) return "–";
+  return `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
+};
+const scoreClass = (v: unknown) => {
+  const n = toNumber(v);
+  if (!n) return "text-gray-900";
+  return n > 0 ? "text-emerald-600" : "text-secondary";
+};
+const show = (v: unknown) => (v === undefined || v === "" ? "–" : String(v));
+
+// Placings
+const placings = computed(() => {
+  const s = stats.value ?? {};
+  return [
+    { label: "1st", count: toNumber(s.firstTotal) ?? 0 },
+    { label: "2nd", count: toNumber(s.secondTotal) ?? 0 },
+    { label: "3rd", count: toNumber(s.thirdTotal) ?? 0 },
+    { label: "4th", count: toNumber(s.lastTotal) ?? 0 },
+  ];
+});
+const gamesPlayed = computed(() =>
+  placings.value.reduce((sum, p) => sum + p.count, 0)
+);
+const percent = (count: number) =>
+  gamesPlayed.value ? `${((count / gamesPlayed.value) * 100).toFixed(2)}%` : "–";
+
+const details = computed(() => {
+  const s = stats.value ?? {};
+  return [
+    { label: "Games played", value: String(gamesPlayed.value) },
+    { label: "Total", value: signed(s.totalPoint), tone: scoreClass(s.totalPoint) },
+    { label: "Raw points", value: signed(s.totalRawPoint) },
+    { label: "Uma", value: signed(s.totalUmaPoint) },
+    { label: "Penalty", value: show(s.totalPenaltyPoint) },
+    { label: "Average score", value: signed(s.averagePoint) },
+    { label: "Highest score", value: signed(s.highestPoint) },
+    { label: "Lowest score", value: signed(s.lowestPoint) },
+    { label: "Top 2 rate", value: show(s.rentaiRate) },
+    { label: "4th avoidance", value: show(s.fourthAvoidanceRate ?? s["4thAvoidanceRate"]) },
+    { label: "Average rank", value: show(s.averageRank) },
+  ];
 });
 
-const excludeKeys = [
-  "id",
-  "firstTotal",
-  "secondTotal",
-  "thirdTotal",
-  "lastTotal",
-  "lowestPoint",
-];
+// Score trend: running total after each hanchan that has a score
+const trend = computed(() => {
+  let total = 0;
+  const points: { label: string; total: number }[] = [];
+  for (const match of matches.value) {
+    const me = match.players.find((p) => p.id === id);
+    const score = toNumber(me?.score);
+    if (score === null) continue;
+    total += score;
+    points.push({ label: match.label.replace("Hanchan ", "H"), total });
+  }
+  return points;
+});
 
-const filteredProfile = computed(() =>
-  Object.fromEntries(
-    Object.entries(profile2.value || {}).filter(
-      ([key]) => !excludeKeys.includes(key)
-    )
-  )
-);
-
-const categories: Record<string, BulletLegendItemInterface> = {
-  score: { name: "Score", color: "#801b1f" },
-  // rank: { name: "Rank", color: "#3b82f6" },
-};
-const xFormatter = (tick: number, _i?: number, _ticks?: number[]): string => {
-  return String(profile?.value?.chartData?.[tick]?.date ?? "");
-};
-const yFormatter = (value: number) => String(value);
-
-interface MarkerConfig {
-  type?: "circle" | "square" | "triangle" | "diamond";
-  size?: number;
-  strokeWidth?: number;
-  color?: string;
-  strokeColor?: string;
-}
-const MarkerConfig = {
-  rank: {
-    type: "circle",
-    size: 18,
-    color: "#22c55e",
-    strokeColor: "#22c55e",
-    strokeWidth: 20,
-  },
-};
-
-const formatKey = (key: string) =>
-  key
-    .replace(/([A-Z])/g, " $1") // insert spaces
-    .replace(/^./, (c) => c.toUpperCase()); // capitalize first letter
+const chart = computed(() => {
+  const W = 320;
+  const H = 160;
+  const pad = { l: 36, r: 8, t: 8, b: 20 };
+  const values = [0, ...trend.value.map((p) => p.total)];
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (min === max) {
+    min -= 10;
+    max += 10;
+  }
+  const x = (i: number) =>
+    pad.l + (i * (W - pad.l - pad.r)) / Math.max(values.length - 1, 1);
+  const y = (v: number) =>
+    pad.t + ((max - v) * (H - pad.t - pad.b)) / (max - min);
+  const ticks = Array.from({ length: 5 }, (_, i) => min + ((max - min) * i) / 4);
+  return {
+    W,
+    H,
+    pad,
+    zeroY: y(0),
+    ticks: ticks.map((v) => ({ v: Math.round(v), y: y(v) })),
+    path: values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" "),
+    dots: values.slice(1).map((v, i) => ({
+      x: x(i + 1),
+      y: y(v),
+      label: trend.value[i]!.label,
+    })),
+  };
+});
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <div class="flex gap-4 p-4 bg-[#99484c] text-white items-center">
-      <div class="flex flex-col gap-2">
-        <div class="text-xl font-semibold">{{ profile?.name }}</div>
-        <NuxtImg
-          width="30"
-          :alt="profile?.name"
-          :src="`https://purecatamphetamine.github.io/country-flag-icons/3x2/${profile?.country}.svg`"
-        />
-      </div>
-    </div>
-    <!-- Charts hidden for now
-    <div class="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4">
-      Chart 1
-      <div class="snap-center shrink-0 w-full">
-        <div class="">
-          <LineChart
-            :data="profile?.chartData"
-            :height="250"
-            x-label="Hanchan"
-            :x-num-ticks="24"
-            :categories="categories"
-            :x-formatter="xFormatter"
-            y-label="Rank"
-            :y-domain="[4, 1]"
-            :y-tick-line="true"
-            :y-num-ticks="4"
-            :y-domain-line="true"
-            :y-formatter="yFormatter"
-            :y-grid-line="true"
-            :curve-type="CurveType.Linear"
-            :marker-config="MarkerConfig"
-            :hide-y-axis="false"
-            hide-legend
-          >
-            <template #tooltip="{ values }">
-              <div>Score: {{ String(values?.rank) }}</div>
-            </template>
-          </LineChart>
-        </div>
-      </div>
-      Chart 2
-      <div class="snap-center shrink-0 w-full">
-        <div class="">
-          <LineChart
-            :data="profile?.chartData2"
-            :height="250"
-            x-label="Hanchan"
-            y-label="Total Point"
-            :x-num-ticks="12"
-            :y-num-ticks="7"
-            :categories="categories"
-            :x-formatter="xFormatter"
-            :y-formatter="yFormatter"
-            :y-domain="[-150, 150]"
-            :y-grid-line="true"
-            :curve-type="CurveType.Linear"
-            :hide-y-axis="false"
-            hide-legend
-          >
-          </LineChart>
-        </div>
-      </div>
-    </div>
-    -->
-    <div class="flex flex-col items-center bg-[#99484c] p-4 text-white">
-      <h3 class="text-xl font-semibold">Total Ranking</h3>
-      <p class="text-lg font-semibold">
-        {{
-          `${profile2?.firstTotal}/${profile2?.secondTotal}/${profile2?.thirdTotal}/${profile2?.lastTotal}`
-        }}
-      </p>
-    </div>
-    <!-- Stat cards hidden for now
-    <div class="grid grid-cols-3 gap-2 p-4">
-      <UCard
-        v-for="(value, key) in filteredProfile"
-        :key="key"
-        :ui="{
-          root: 'shadow-sm bg-primary',
-          body: 'py-4 sm:p-4 ', // remove default padding
-        }"
+  <div class="min-h-screen bg-gray-50 pb-24 text-gray-900">
+    <!-- Top bar -->
+    <div
+      class="sticky top-0 z-10 flex items-center border-b border-gray-200 bg-white px-2 py-2"
+    >
+      <button
+        class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+        aria-label="Back"
+        @click="router.back()"
       >
-        <div
-          class="flex flex-col justify-between items-center h-20 text-center"
-        >
-          <span
-            class="text-[12px] leading-tight capitalize inline-block text-gray-200"
-          >
-            {{ formatKey(key) }}
-          </span>
-          <p class="text-lg font-semibold leading-tight pb-2 text-white">
-            {{ value }}
-          </p>
-        </div>
-      </UCard>
-    </div>
-    -->
-    <div class="flex flex-col gap-4 px-4 pb-4">
-      <div
-        v-for="match in matches"
-        :key="match.label"
-        class="flex flex-col border border-secondary"
-      >
-        <div class="bg-secondary px-2 py-1 text-white font-semibold">
-          {{ match.label }}
-        </div>
-        <div class="bg-[#99484c]">
-          <h5 class="p-2 text-lg font-semibold text-white">
-            {{ match.table }}
-          </h5>
-        </div>
-        <div
-          v-for="(player, seat) in match.players"
-          :key="player.id"
-          class="p-2 flex items-center gap-3"
-          :class="player.id === id ? 'bg-gray-200 font-semibold' : ''"
-        >
-          <span
-            class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-white"
-            :title="`Seat ${seatOf(seat)}`"
-          >
-            {{ seatOf(seat) }}
-          </span>
-          <p
-            class="flex-1 cursor-pointer"
-            @click="$router.push(`/profile/${player.id}`)"
-          >
-            {{ player.name }}
-          </p>
-          <p class="font-semibold">{{ player.score }}</p>
-        </div>
+        <UIcon name="i-lucide-chevron-left" class="size-6" />
+      </button>
+      <div class="flex-1 text-center">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+          IIRC 2026
+        </p>
+        <p class="text-sm font-semibold">{{ player?.name ?? id }}</p>
       </div>
+      <div class="size-10" />
+    </div>
+
+    <div class="mx-auto flex max-w-xl flex-col gap-4 p-4">
+      <!-- Summary -->
+      <section class="rounded-lg border border-gray-200 bg-white p-4">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-white"
+          >
+            {{ id }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <USkeleton v-if="!player" class="h-6 w-40" />
+            <h1 v-else class="truncate text-lg font-semibold">
+              {{ player.name }}
+            </h1>
+          </div>
+          <img
+            v-if="player?.country"
+            :src="`https://purecatamphetamine.github.io/country-flag-icons/3x2/${player.country}.svg`"
+            :alt="player.country"
+            class="h-5 rounded-sm border border-gray-200"
+          />
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+          <div>
+            <p
+              class="text-2xl font-bold tabular-nums"
+              :class="scoreClass(stats?.totalPoint)"
+            >
+              {{ stats ? signed(stats.totalPoint) : "…" }}
+            </p>
+            <p class="text-xs text-gray-500">Total score</p>
+          </div>
+          <div>
+            <p class="text-2xl font-bold tabular-nums">
+              {{ stats ? gamesPlayed : "…" }}
+            </p>
+            <p class="text-xs text-gray-500">Games played</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Score trend -->
+      <section class="rounded-lg border border-gray-200 bg-white p-4">
+        <h2 class="mb-3 text-sm font-semibold">Score trend</h2>
+        <div
+          v-if="!trend.length"
+          class="flex h-40 items-center justify-center rounded-md bg-gray-50 text-sm text-gray-500"
+        >
+          {{ loadingMatches ? "Loading…" : "Shows up after the first hanchan." }}
+        </div>
+        <svg
+          v-else
+          :viewBox="`0 0 ${chart.W} ${chart.H}`"
+          class="w-full"
+          role="img"
+          aria-label="Running total after each hanchan"
+        >
+          <g v-for="t in chart.ticks" :key="t.y">
+            <line
+              :x1="chart.pad.l"
+              :x2="chart.W - chart.pad.r"
+              :y1="t.y"
+              :y2="t.y"
+              stroke="#e5e7eb"
+            />
+            <text
+              :x="chart.pad.l - 4"
+              :y="t.y + 3"
+              text-anchor="end"
+              class="fill-gray-400 text-[9px]"
+            >
+              {{ t.v }}
+            </text>
+          </g>
+          <line
+            :x1="chart.pad.l"
+            :x2="chart.W - chart.pad.r"
+            :y1="chart.zeroY"
+            :y2="chart.zeroY"
+            stroke="#9ca3af"
+            stroke-dasharray="3 3"
+          />
+          <path
+            :d="chart.path"
+            fill="none"
+            stroke="var(--ui-primary)"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+          <g v-for="d in chart.dots" :key="d.label">
+            <circle :cx="d.x" :cy="d.y" r="3" fill="var(--ui-primary)" />
+            <text
+              :x="d.x"
+              :y="chart.H - 6"
+              text-anchor="middle"
+              class="fill-gray-400 text-[9px]"
+            >
+              {{ d.label }}
+            </text>
+          </g>
+        </svg>
+      </section>
+
+      <!-- Detailed results -->
+      <section class="rounded-lg border border-gray-200 bg-white p-4">
+        <h2 class="mb-3 text-sm font-semibold">Detailed results</h2>
+        <div
+          class="grid grid-cols-2 overflow-hidden rounded-md border border-gray-200"
+        >
+          <div
+            v-for="item in details"
+            :key="item.label"
+            class="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 odd:border-r"
+          >
+            <span class="text-xs text-gray-500">{{ item.label }}</span>
+            <span
+              class="text-sm font-semibold tabular-nums"
+              :class="item.tone"
+            >
+              <USkeleton v-if="!stats" class="h-4 w-10" />
+              <template v-else>{{ item.value }}</template>
+            </span>
+          </div>
+          <div
+            v-for="p in placings"
+            :key="p.label"
+            class="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 odd:border-r"
+          >
+            <span class="text-xs text-gray-500">
+              {{ p.label }}
+              <span class="text-gray-400">({{ p.count }}×)</span>
+            </span>
+            <span class="text-sm font-semibold tabular-nums">
+              {{ percent(p.count) }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Games -->
+      <section class="rounded-lg border border-gray-200 bg-white p-4">
+        <h2 class="mb-3 text-sm font-semibold">Games</h2>
+        <div v-if="loadingMatches" class="flex flex-col gap-2">
+          <USkeleton v-for="n in 3" :key="n" class="h-10 w-full" />
+        </div>
+        <p v-else-if="!matches.length" class="text-sm text-gray-500">
+          No games yet.
+        </p>
+        <div v-else class="flex flex-col gap-3">
+          <div
+            v-for="match in matches"
+            :key="match.label"
+            class="overflow-hidden rounded-md border border-gray-200"
+          >
+            <div
+              class="flex items-center justify-between bg-gray-50 px-3 py-2 text-xs font-semibold"
+            >
+              <span>{{ match.label }}</span>
+              <span class="text-gray-500">{{ match.table }}</span>
+            </div>
+            <button
+              v-for="(p, seat) in match.players"
+              :key="p.id"
+              class="flex w-full items-center gap-3 border-t border-gray-100 px-3 py-2 text-left text-sm"
+              :class="p.id === id ? 'bg-primary/5 font-semibold' : 'hover:bg-gray-50'"
+              @click="p.id !== id && router.push(`/profile/${p.id}`)"
+            >
+              <span
+                class="flex size-6 shrink-0 items-center justify-center rounded bg-primary text-xs font-bold text-white"
+                :title="`Seat ${seatOf(seat)}`"
+              >
+                {{ seatOf(seat) }}
+              </span>
+              <span class="flex-1 truncate">{{ p.name }}</span>
+              <span class="tabular-nums" :class="scoreClass(p.score)">
+                {{ p.score || "–" }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
-  <UBanner class="h-[50px]" title="End of the table" />
 </template>
-
-<style scoped>
-.markers:deep(*[stroke="#801b1f"]) {
-  marker: url("#circle-marker-score");
-}
-</style>
