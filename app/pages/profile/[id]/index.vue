@@ -67,10 +67,11 @@ const signed = (v: unknown) => {
   if (n === null) return "–";
   return `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 };
-// Same as signed() but without the leading "+"
+// No "+" sign; whole numbers as "34,000"
 const plain = (v: unknown) => {
   const n = toNumber(v);
-  return n === null ? "–" : n.toFixed(1);
+  if (n === null) return "–";
+  return Number.isInteger(n) ? n.toLocaleString("en-US") : n.toFixed(1);
 };
 const scoreClass =(v: unknown) => {
   const n = toNumber(v);
