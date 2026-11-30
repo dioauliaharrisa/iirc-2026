@@ -67,7 +67,12 @@ const signed = (v: unknown) => {
   if (n === null) return "–";
   return `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
 };
-const scoreClass = (v: unknown) => {
+// Same as signed() but without the leading "+"
+const plain = (v: unknown) => {
+  const n = toNumber(v);
+  return n === null ? "–" : n.toFixed(1);
+};
+const scoreClass =(v: unknown) => {
   const n = toNumber(v);
   if (!n) return "text-gray-900";
   return n > 0 ? "text-emerald-600" : "text-secondary";
@@ -98,9 +103,9 @@ const details = computed(() => {
     { label: "Raw points", value: signed(s.totalRawPoint) },
     { label: "Uma", value: signed(s.totalUmaPoint) },
     { label: "Penalty", value: show(s.totalPenaltyPoint) },
-    { label: "Average score", value: signed(s.averagePoint) },
-    { label: "Highest score", value: signed(s.highestPoint) },
-    { label: "Lowest score", value: signed(s.lowestPoint) },
+    { label: "Average score", value: plain(s.averagePoint) },
+    { label: "Highest score", value: plain(s.highestPoint) },
+    { label: "Lowest score", value: plain(s.lowestPoint) },
     { label: "Top 2 rate", value: show(s.rentaiRate) },
     { label: "4th avoidance", value: show(s.fourthAvoidanceRate ?? s["4thAvoidanceRate"]) },
     { label: "Average rank", value: show(s.averageRank) },
