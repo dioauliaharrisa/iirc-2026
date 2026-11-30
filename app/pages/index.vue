@@ -67,7 +67,7 @@ const schedule = [
       alt="Indonesia International Riichi Championship 2026"
     />
     <div
-      class="grid grid-rows-2 grid-cols-2 place-items-center bg-secondary h-[20vh] text-white font-bold text-xl"
+      class="grid grid-cols-3 place-items-center bg-secondary h-[12vh] text-center text-white font-bold text-base sm:text-xl"
     >
       <UModal
         scrollable
@@ -104,9 +104,6 @@ const schedule = [
       </div>
       <div class="cursor-pointer" @click="$router.push('table-result')">
         Table Results
-      </div>
-      <div class="cursor-pointer" @click="$router.push('leaderboard-top-8')">
-        Top 8 Leaderboard
       </div>
     </div>
     <div class="flex flex-col gap-6 px-4 py-6 text-center">
