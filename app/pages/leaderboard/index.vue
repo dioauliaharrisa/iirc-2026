@@ -31,10 +31,34 @@ const router = useRouter();
 </script>
 
 <template>
-  <div>
+  <div class="min-h-dvh bg-gray-50 pb-24 text-gray-900">
+    <!-- Header (same as Table Results) -->
+    <div
+      class="sticky top-0 z-10 flex items-center border-b border-gray-200 bg-white px-2 py-2"
+    >
+      <button
+        class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+        aria-label="Back"
+        @click="router.push('/')"
+      >
+        <UIcon name="i-lucide-chevron-left" class="size-6" />
+      </button>
+      <div class="flex-1 text-center">
+        <p
+          class="text-[11px] font-semibold uppercase tracking-wide text-gray-500"
+        >
+          IIRC 2026
+        </p>
+        <h1 class="text-sm font-semibold">Leaderboard</h1>
+      </div>
+      <div class="size-10" />
+    </div>
+
+    <div class="mx-auto max-w-xl p-4">
+    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-gray-200 text-left">
+        <tr class="border-b border-gray-200 bg-gray-100 text-left text-xs uppercase tracking-wide text-gray-600">
           <th class="w-16 px-4 py-3.5 text-center font-semibold">Rank</th>
           <th class="px-4 py-3.5 font-semibold">Name</th>
           <th class="w-24 px-4 py-3.5 text-center font-semibold">Score</th>
@@ -81,6 +105,7 @@ const router = useRouter();
         </template>
       </tbody>
     </table>
-    <UBanner class="h-[50px]" title="End of the table" />
+    </div>
+    </div>
   </div>
 </template>
