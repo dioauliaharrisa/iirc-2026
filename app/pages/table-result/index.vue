@@ -10,7 +10,7 @@ const parser = new PublicGoogleSheetsParser(
 const items = ref<{ [key: string]: string }[]>([]);
 parser.parse().then((data) => {
   items.value = data.map((row, index) => ({
-    label: `Hanchan ${index + 1}`,
+    label: roundLabel(index),
     content: Object.entries(row).map(([key, value]) => ({
       key,
       grouped: parseTablePlayers(value),
@@ -19,13 +19,7 @@ parser.parse().then((data) => {
 });
 const active = ref(["0"]);
 
-const generateTableName = (i, label) => {
-  if (i === 0 && (label === "Hanchan 11" || label === "Hanchan 12"))
-    return "Final Table 1";
-  if (i === 1 && (label === "Hanchan 11" || label === "Hanchan 12"))
-    return "Final Table 2";
-  return `Table ${i + 1}`;
-};
+const generateTableName = (i: number) => `Table ${i + 1}`;
 </script>
 
 <template>
@@ -47,7 +41,7 @@ const generateTableName = (i, label) => {
         >
           <div class="bg-[#99484c]">
             <h5 class="p-2 text-lg font-semibold text-white">
-              {{ generateTableName(i, item.label) }}
+              {{ generateTableName(i) }}
             </h5>
           </div>
           <div

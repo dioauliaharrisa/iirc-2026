@@ -27,28 +27,29 @@ sheet("Display_Profile_P2")
   });
 
 // Every table this player sat at, per hanchan
-type Match = { label: string; table: string; players: TablePlayer[] };
+type Match = {
+  label: string;
+  short: string;
+  table: string;
+  players: TablePlayer[];
+};
 const matches = ref<Match[]>([]);
 const loadingMatches = ref(true);
-
-const generateTableName = (i: number, label: string) => {
-  if (label === "Hanchan 11" || label === "Hanchan 12") {
-    if (i === 0) return "Final Table 1";
-    if (i === 1) return "Final Table 2";
-  }
-  return `Table ${i + 1}`;
-};
 
 sheet("Display_Match_Up")
   .parse()
   .then((data) => {
     const result: Match[] = [];
     data.forEach((row, index) => {
-      const label = `Hanchan ${index + 1}`;
       Object.values(row).forEach((value, i) => {
         const players = parseTablePlayers(value);
         if (players.some((p) => p.id === id))
-          result.push({ label, table: generateTableName(i, label), players });
+          result.push({
+            label: roundLabel(index),
+            short: roundShort(index),
+            table: `Table ${i + 1}`,
+            players,
+          });
       });
     });
     matches.value = result;
@@ -122,7 +123,7 @@ const trend = computed(() => {
     const score = toNumber(me?.score);
     if (score === null) continue;
     total += score;
-    points.push({ label: match.label.replace("Hanchan ", "H"), total });
+    points.push({ label: match.short, total });
   }
   return points;
 });
