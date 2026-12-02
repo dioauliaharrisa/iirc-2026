@@ -12,16 +12,20 @@ const parser = new PublicGoogleSheetsParser(
   { sheetName: "Display_Match_Up", useFormat: true }
 );
 const rounds = ref<Round[]>([]);
-parser.parse().then((data) => {
-  rounds.value = data.map((row, index) => ({
-    label: roundLabel(index),
-    value: String(index),
-    content: Object.values(row).map((value, i) => ({
-      table: i,
-      grouped: parseTablePlayers(value),
-    })),
-  }));
-});
+const loading = ref(true);
+parser
+  .parse()
+  .then((data) => {
+    rounds.value = data.map((row, index) => ({
+      label: roundLabel(index),
+      value: String(index),
+      content: Object.values(row).map((value, i) => ({
+        table: i,
+        grouped: parseTablePlayers(value),
+      })),
+    }));
+  })
+  .finally(() => (loading.value = false));
 
 // Player filter, kept in the URL (?player=A05) so it can be shared
 const route = useRoute();
@@ -69,75 +73,107 @@ watch(selected, (id) => {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-primary">
-    <div class="sticky top-0 z-10 flex gap-2 bg-white p-2 shadow-sm">
-      <USelectMenu
-        v-model="selected"
-        :items="playerOptions"
-        value-key="value"
-        placeholder="Filter by player…"
-        :search-input="{ placeholder: 'Search name or ID…' }"
-        icon="i-lucide-user-search"
-        class="flex-1"
-      />
-      <UButton
-        v-if="selected"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-x"
-        aria-label="Clear player filter"
-        @click="selected = undefined"
-      />
-    </div>
-    <p
-      v-if="selected && rounds.length && !visibleRounds.length"
-      class="p-4 text-center text-white"
-    >
-      No tables for this player yet.
-    </p>
-    <UAccordion
-      v-model="active"
-      type="multiple"
-      :items="visibleRounds"
-      :ui="{
-        item: 'text-gray-800 bg-gray-100 border-secondary last:border-b-0',
-        trigger: 'px-2 text-xl bg-secondary text-white',
-      }"
-    >
-      <template #content="{ item }">
-        <div
-          v-for="entry in item.content"
-          :key="entry.table"
-          class="flex flex-col justify-center border border-secondary"
+  <div class="min-h-dvh bg-gray-50 pb-24 text-gray-900">
+    <!-- Header + filter -->
+    <div class="sticky top-0 z-10 border-b border-gray-200 bg-white">
+      <div class="flex items-center px-2 py-2">
+        <button
+          class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+          aria-label="Back"
+          @click="router.push('/')"
         >
-          <div class="bg-[#99484c]">
-            <h5 class="p-2 text-lg font-semibold text-white">
-              Table {{ entry.table + 1 }}
-            </h5>
-          </div>
-          <div
-            v-for="(each, ii) in entry.grouped"
-            :key="ii"
-            class="p-2 flex items-center gap-3"
-            :class="{ 'bg-amber-100 font-semibold': each.id === selected }"
+          <UIcon name="i-lucide-chevron-left" class="size-6" />
+        </button>
+        <div class="flex-1 text-center">
+          <p
+            class="text-[11px] font-semibold uppercase tracking-wide text-gray-500"
           >
-            <span
-              class="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-white"
-              :title="`Seat ${seatOf(ii)}`"
-            >
-              {{ seatOf(ii) }}
-            </span>
-            <p
-              @click="router.push(`/profile/${each.id}`)"
-              class="flex-1 cursor-pointer"
-            >
-              {{ each.name }}
-            </p>
-            <p class="font-semibold">{{ each.score }}</p>
-          </div>
+            IIRC 2026
+          </p>
+          <h1 class="text-sm font-semibold">Table Results</h1>
         </div>
-      </template>
-    </UAccordion>
-    <UBanner class="h-[50px]" title=" " />
+        <div class="size-10" />
+      </div>
+      <div class="mx-auto flex max-w-xl gap-2 px-4 pb-3">
+        <USelectMenu
+          v-model="selected"
+          :items="playerOptions"
+          value-key="value"
+          placeholder="Filter by player…"
+          :search-input="{ placeholder: 'Search name or ID…' }"
+          icon="i-lucide-user-search"
+          class="flex-1"
+        />
+        <UButton
+          v-if="selected"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-x"
+          aria-label="Clear player filter"
+          @click="selected = undefined"
+        />
+      </div>
+    </div>
+
+    <div class="mx-auto max-w-xl p-4">
+      <div v-if="loading" class="flex flex-col gap-3">
+        <USkeleton v-for="n in 5" :key="n" class="h-12 w-full rounded-lg" />
+      </div>
+      <p
+        v-else-if="selected && !visibleRounds.length"
+        class="py-8 text-center text-sm text-gray-500"
+      >
+        No tables for this player yet.
+      </p>
+
+      <UAccordion
+        v-model="active"
+        type="multiple"
+        :items="visibleRounds"
+        :ui="{
+          root: 'flex flex-col gap-3',
+          item: 'overflow-hidden rounded-lg border border-gray-200 bg-white border-b',
+          header: 'bg-secondary',
+          trigger: 'px-4 py-3 text-base font-semibold text-white',
+          content: 'p-3',
+        }"
+      >
+        <template #content="{ item }">
+          <div class="flex flex-col gap-3">
+            <div
+              v-for="entry in item.content"
+              :key="entry.table"
+              class="overflow-hidden rounded-md border border-gray-200"
+            >
+              <h3
+                class="bg-gray-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600"
+              >
+                Table {{ entry.table + 1 }}
+              </h3>
+              <button
+                v-for="(each, ii) in entry.grouped"
+                :key="ii"
+                class="flex w-full items-center gap-3 border-t border-gray-100 px-3 py-2 text-left text-sm first-of-type:border-t-0"
+                :class="
+                  each.id === selected
+                    ? 'bg-amber-100 font-semibold'
+                    : 'hover:bg-gray-50'
+                "
+                @click="router.push(`/profile/${each.id}`)"
+              >
+                <span
+                  class="flex size-6 shrink-0 items-center justify-center rounded bg-primary text-xs font-bold text-white"
+                  :title="`Seat ${seatOf(ii)}`"
+                >
+                  {{ seatOf(ii) }}
+                </span>
+                <span class="flex-1 truncate">{{ each.name }}</span>
+                <span class="font-semibold tabular-nums">{{ each.score }}</span>
+              </button>
+            </div>
+          </div>
+        </template>
+      </UAccordion>
+    </div>
   </div>
 </template>
