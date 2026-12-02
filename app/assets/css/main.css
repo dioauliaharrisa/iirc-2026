@@ -10,5 +10,10 @@
   --ui-primary: #204059;
   --ui-secondary: #801b1f;
   --ui-tertiary: #99484c;
-  color-scheme: only light;
+}
+
+/* Dark mode: lighter blue so badges, links and active tabs stay readable */
+.dark {
+  --ui-primary: #4a7fa8;
+  --ui-secondary: #8f2a2e;
 }

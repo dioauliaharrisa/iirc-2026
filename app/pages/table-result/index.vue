@@ -73,12 +73,12 @@ watch(selected, (id) => {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-gray-50 pb-24 text-gray-900">
+  <div class="min-h-dvh bg-muted pb-24 text-highlighted">
     <!-- Header + filter -->
-    <div class="sticky top-0 z-10 border-b border-gray-200 bg-white">
+    <div class="sticky top-0 z-10 border-b border-default bg-default">
       <div class="flex items-center px-2 py-2">
         <button
-          class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+          class="flex size-10 items-center justify-center rounded-md text-toned hover:bg-elevated"
           aria-label="Back"
           @click="router.push('/')"
         >
@@ -86,7 +86,7 @@ watch(selected, (id) => {
         </button>
         <div class="flex-1 text-center">
           <p
-            class="text-[11px] font-semibold uppercase tracking-wide text-gray-500"
+            class="text-[11px] font-semibold uppercase tracking-wide text-muted"
           >
             IIRC 2026
           </p>
@@ -121,7 +121,7 @@ watch(selected, (id) => {
       </div>
       <p
         v-else-if="selected && !visibleRounds.length"
-        class="py-8 text-center text-sm text-gray-500"
+        class="py-8 text-center text-sm text-muted"
       >
         No tables for this player yet.
       </p>
@@ -132,7 +132,7 @@ watch(selected, (id) => {
         :items="visibleRounds"
         :ui="{
           root: 'flex flex-col gap-3',
-          item: 'overflow-hidden rounded-lg border border-gray-200 bg-white border-b',
+          item: 'overflow-hidden rounded-lg border border-default bg-default border-b',
           header: 'bg-secondary',
           trigger: 'px-4 py-3 text-base font-semibold text-white',
           content: 'p-3',
@@ -143,21 +143,21 @@ watch(selected, (id) => {
             <div
               v-for="entry in item.content"
               :key="entry.table"
-              class="overflow-hidden rounded-md border border-gray-200"
+              class="overflow-hidden rounded-md border border-default"
             >
               <h3
-                class="bg-gray-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600"
+                class="bg-elevated px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-toned"
               >
                 Table {{ entry.table + 1 }}
               </h3>
               <button
                 v-for="(each, ii) in entry.grouped"
                 :key="ii"
-                class="flex w-full items-center gap-3 border-t border-gray-100 px-3 py-2 text-left text-sm first-of-type:border-t-0"
+                class="flex w-full items-center gap-3 border-t border-muted px-3 py-2 text-left text-sm first-of-type:border-t-0"
                 :class="
                   each.id === selected
-                    ? 'bg-amber-100 font-semibold'
-                    : 'hover:bg-gray-50'
+                    ? 'bg-amber-100 dark:bg-amber-500/20 font-semibold'
+                    : 'hover:bg-muted'
                 "
                 @click="router.push(`/profile/${each.id}`)"
               >

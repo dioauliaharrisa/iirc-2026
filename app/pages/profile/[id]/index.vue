@@ -76,7 +76,7 @@ const plain = (v: unknown) => {
 };
 const scoreClass =(v: unknown) => {
   const n = toNumber(v);
-  if (!n) return "text-gray-900";
+  if (!n) return "text-highlighted";
   return n > 0 ? "text-emerald-600" : "text-secondary";
 };
 const show = (v: unknown) => (v === undefined || v === "" ? "–" : String(v));
@@ -161,20 +161,20 @@ const chart = computed(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-50 pb-24 text-gray-900">
+  <div class="min-h-screen bg-muted pb-24 text-highlighted">
     <!-- Top bar -->
     <div
-      class="sticky top-0 z-10 flex items-center border-b border-gray-200 bg-white px-2 py-2"
+      class="sticky top-0 z-10 flex items-center border-b border-default bg-default px-2 py-2"
     >
       <button
-        class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+        class="flex size-10 items-center justify-center rounded-md text-toned hover:bg-elevated"
         aria-label="Back"
         @click="router.back()"
       >
         <UIcon name="i-lucide-chevron-left" class="size-6" />
       </button>
       <div class="flex-1 text-center">
-        <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-muted">
           IIRC 2026
         </p>
         <p class="text-sm font-semibold">{{ player?.name ?? id }}</p>
@@ -184,7 +184,7 @@ const chart = computed(() => {
 
     <div class="mx-auto flex max-w-xl flex-col gap-4 p-4">
       <!-- Summary -->
-      <section class="rounded-lg border border-gray-200 bg-white p-4">
+      <section class="rounded-lg border border-default bg-default p-4">
         <div class="flex items-center gap-3">
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-white"
@@ -201,10 +201,10 @@ const chart = computed(() => {
             v-if="player?.country"
             :src="`https://purecatamphetamine.github.io/country-flag-icons/3x2/${player.country}.svg`"
             :alt="player.country"
-            class="h-5 rounded-sm border border-gray-200"
+            class="h-5 rounded-sm border border-default"
           />
         </div>
-        <div class="mt-4 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
+        <div class="mt-4 grid grid-cols-2 gap-4 border-t border-muted pt-4">
           <div>
             <p
               class="text-2xl font-bold tabular-nums"
@@ -212,23 +212,23 @@ const chart = computed(() => {
             >
               {{ stats ? signed(stats.totalPoint) : "…" }}
             </p>
-            <p class="text-xs text-gray-500">Total score</p>
+            <p class="text-xs text-muted">Total score</p>
           </div>
           <div>
             <p class="text-2xl font-bold tabular-nums">
               {{ stats ? gamesPlayed : "…" }}
             </p>
-            <p class="text-xs text-gray-500">Games played</p>
+            <p class="text-xs text-muted">Games played</p>
           </div>
         </div>
       </section>
 
       <!-- Score trend -->
-      <section class="rounded-lg border border-gray-200 bg-white p-4">
+      <section class="rounded-lg border border-default bg-default p-4">
         <h2 class="mb-3 text-sm font-semibold">Score trend</h2>
         <div
           v-if="!trend.length"
-          class="flex h-40 items-center justify-center rounded-md bg-gray-50 text-sm text-gray-500"
+          class="flex h-40 items-center justify-center rounded-md bg-muted text-sm text-muted"
         >
           {{ loadingMatches ? "Loading…" : "Shows up after the first hanchan." }}
         </div>
@@ -245,13 +245,13 @@ const chart = computed(() => {
               :x2="chart.W - chart.pad.r"
               :y1="t.y"
               :y2="t.y"
-              stroke="#e5e7eb"
+              stroke="var(--ui-border)"
             />
             <text
               :x="chart.pad.l - 4"
               :y="t.y + 3"
               text-anchor="end"
-              class="fill-gray-400 text-[9px]"
+              class="fill-(--ui-text-dimmed) text-[9px]"
             >
               {{ t.v }}
             </text>
@@ -261,7 +261,7 @@ const chart = computed(() => {
             :x2="chart.W - chart.pad.r"
             :y1="chart.zeroY"
             :y2="chart.zeroY"
-            stroke="#9ca3af"
+            stroke="var(--ui-border-accented)"
             stroke-dasharray="3 3"
           />
           <path
@@ -277,7 +277,7 @@ const chart = computed(() => {
               :x="d.x"
               :y="chart.H - 6"
               text-anchor="middle"
-              class="fill-gray-400 text-[9px]"
+              class="fill-(--ui-text-dimmed) text-[9px]"
             >
               {{ d.label }}
             </text>
@@ -286,17 +286,17 @@ const chart = computed(() => {
       </section>
 
       <!-- Detailed results -->
-      <section class="rounded-lg border border-gray-200 bg-white p-4">
+      <section class="rounded-lg border border-default bg-default p-4">
         <h2 class="mb-3 text-sm font-semibold">Detailed results</h2>
         <div
-          class="grid grid-cols-2 overflow-hidden rounded-md border border-gray-200"
+          class="grid grid-cols-2 overflow-hidden rounded-md border border-default"
         >
           <div
             v-for="item in details"
             :key="item.label"
-            class="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 odd:border-r"
+            class="flex items-center justify-between gap-2 border-b border-default px-3 py-3 odd:border-r"
           >
-            <span class="text-xs text-gray-500">{{ item.label }}</span>
+            <span class="text-xs text-muted">{{ item.label }}</span>
             <span
               class="text-sm font-semibold tabular-nums"
               :class="item.tone"
@@ -308,11 +308,11 @@ const chart = computed(() => {
           <div
             v-for="p in placings"
             :key="p.label"
-            class="flex items-center justify-between gap-2 border-b border-gray-200 px-3 py-3 odd:border-r"
+            class="flex items-center justify-between gap-2 border-b border-default px-3 py-3 odd:border-r"
           >
-            <span class="text-xs text-gray-500">
+            <span class="text-xs text-muted">
               {{ p.label }}
-              <span class="text-gray-400">({{ p.count }}×)</span>
+              <span class="text-dimmed">({{ p.count }}×)</span>
             </span>
             <span class="text-sm font-semibold tabular-nums">
               {{ percent(p.count) }}
@@ -322,31 +322,31 @@ const chart = computed(() => {
       </section>
 
       <!-- Games -->
-      <section class="rounded-lg border border-gray-200 bg-white p-4">
+      <section class="rounded-lg border border-default bg-default p-4">
         <h2 class="mb-3 text-sm font-semibold">Games</h2>
         <div v-if="loadingMatches" class="flex flex-col gap-2">
           <USkeleton v-for="n in 3" :key="n" class="h-10 w-full" />
         </div>
-        <p v-else-if="!matches.length" class="text-sm text-gray-500">
+        <p v-else-if="!matches.length" class="text-sm text-muted">
           No games yet.
         </p>
         <div v-else class="flex flex-col gap-3">
           <div
             v-for="match in matches"
             :key="match.label"
-            class="overflow-hidden rounded-md border border-gray-200"
+            class="overflow-hidden rounded-md border border-default"
           >
             <div
-              class="flex items-center justify-between bg-gray-50 px-3 py-2 text-xs font-semibold"
+              class="flex items-center justify-between bg-muted px-3 py-2 text-xs font-semibold"
             >
               <span>{{ match.label }}</span>
-              <span class="text-gray-500">{{ match.table }}</span>
+              <span class="text-muted">{{ match.table }}</span>
             </div>
             <button
               v-for="(p, seat) in match.players"
               :key="p.id"
-              class="flex w-full items-center gap-3 border-t border-gray-100 px-3 py-2 text-left text-sm"
-              :class="p.id === id ? 'bg-primary/5 font-semibold' : 'hover:bg-gray-50'"
+              class="flex w-full items-center gap-3 border-t border-muted px-3 py-2 text-left text-sm"
+              :class="p.id === id ? 'bg-primary/5 font-semibold' : 'hover:bg-muted'"
               @click="p.id !== id && router.push(`/profile/${p.id}`)"
             >
               <span

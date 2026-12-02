@@ -29,7 +29,8 @@ const schedule = SCHEDULE;
 </script>
 
 <template>
-  <div class="">
+  <!-- Always white: the logos are dark artwork made for a light background -->
+  <div class="min-h-dvh bg-white text-gray-900">
     <img
       class="mx-auto block w-[min(60vh,90vw)] p-6"
       src="/logos/iirc.png"

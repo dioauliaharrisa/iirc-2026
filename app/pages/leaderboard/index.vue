@@ -31,13 +31,13 @@ const router = useRouter();
 </script>
 
 <template>
-  <div class="min-h-dvh bg-gray-50 pb-24 text-gray-900">
+  <div class="min-h-dvh bg-muted pb-24 text-highlighted">
     <!-- Header (same as Table Results) -->
     <div
-      class="sticky top-0 z-10 flex items-center border-b border-gray-200 bg-white px-2 py-2"
+      class="sticky top-0 z-10 flex items-center border-b border-default bg-default px-2 py-2"
     >
       <button
-        class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+        class="flex size-10 items-center justify-center rounded-md text-toned hover:bg-elevated"
         aria-label="Back"
         @click="router.push('/')"
       >
@@ -45,7 +45,7 @@ const router = useRouter();
       </button>
       <div class="flex-1 text-center">
         <p
-          class="text-[11px] font-semibold uppercase tracking-wide text-gray-500"
+          class="text-[11px] font-semibold uppercase tracking-wide text-muted"
         >
           IIRC 2026
         </p>
@@ -55,10 +55,10 @@ const router = useRouter();
     </div>
 
     <div class="mx-auto max-w-xl p-4">
-    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div class="overflow-hidden rounded-lg border border-default bg-default">
     <table class="w-full text-sm">
       <thead>
-        <tr class="border-b border-gray-200 bg-gray-100 text-left text-xs uppercase tracking-wide text-gray-600">
+        <tr class="border-b border-default bg-elevated text-left text-xs uppercase tracking-wide text-toned">
           <th class="w-16 px-4 py-3.5 text-center font-semibold">Rank</th>
           <th class="px-4 py-3.5 font-semibold">Name</th>
           <th class="w-24 px-4 py-3.5 text-center font-semibold">Score</th>
@@ -66,12 +66,12 @@ const router = useRouter();
       </thead>
       <tbody>
         <tr v-if="loading">
-          <td colspan="3" class="px-4 py-6 text-center text-gray-500">
+          <td colspan="3" class="px-4 py-6 text-center text-muted">
             Loading…
           </td>
         </tr>
         <tr v-else-if="failed">
-          <td colspan="3" class="px-4 py-6 text-center text-gray-500">
+          <td colspan="3" class="px-4 py-6 text-center text-muted">
             Couldn't load the leaderboard. Please refresh.
           </td>
         </tr>
@@ -83,7 +83,7 @@ const router = useRouter();
           </tr>
           <tr
             v-else
-            class="cursor-pointer border-b border-gray-200 hover:bg-gray-50"
+            class="cursor-pointer border-b border-default hover:bg-muted"
             @click="router.push(`/profile/${row.playerID}`)"
           >
             <td class="px-4 py-4 text-center text-lg font-medium">
@@ -95,7 +95,7 @@ const router = useRouter();
                 v-if="row.country"
                 :src="`https://purecatamphetamine.github.io/country-flag-icons/3x2/${row.country}.svg`"
                 :alt="row.country"
-                class="mt-1 h-6 w-8 border border-gray-200 object-cover"
+                class="mt-1 h-6 w-8 border border-default object-cover"
               />
             </td>
             <td class="px-4 py-4 text-center font-medium">

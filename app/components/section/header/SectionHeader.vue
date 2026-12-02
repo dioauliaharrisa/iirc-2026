@@ -17,26 +17,15 @@ const moreOptions = [
     description: "Times for every hanchan, semi-final and final",
     icon: "i-lucide-calendar-clock",
   },
-  {
-    to: "/leaderboard",
-    label: "Leaderboard",
-    description: "Current standings",
-    icon: "i-lucide-trophy",
-  },
-  {
-    to: "/table-result",
-    label: "Table Results",
-    description: "Every table, or filter to one player",
-    icon: "i-lucide-layout-grid",
-  },
-  {
-    to: "/",
-    label: "Home",
-    description: "Sponsors and main menu",
-    icon: "i-lucide-house",
-  },
 ];
 const moreOpen = ref(false);
+
+// Dark mode switch (choice is remembered on the device)
+const colorMode = useColorMode();
+const isDark = computed({
+  get: () => colorMode.value === "dark",
+  set: (on: boolean) => (colorMode.preference = on ? "dark" : "light"),
+});
 const moreActive = computed(() => route.path.startsWith("/schedule"));
 
 // Close the sheet after navigating
@@ -48,7 +37,7 @@ watch(
 
 <template>
   <nav
-    class="fixed bottom-0 left-0 z-50 w-full border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]"
+    class="fixed bottom-0 left-0 z-50 w-full border-t border-default bg-default pb-[env(safe-area-inset-bottom)]"
   >
     <div class="mx-auto flex max-w-xl">
       <NuxtLink
@@ -56,7 +45,7 @@ watch(
         :key="tab.to"
         :to="tab.to"
         class="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium"
-        :class="isActive(tab.to) ? 'text-primary' : 'text-gray-500'"
+        :class="isActive(tab.to) ? 'text-primary' : 'text-muted'"
       >
         <span
           class="flex h-7 w-12 items-center justify-center rounded-full"
@@ -70,7 +59,7 @@ watch(
       <UDrawer v-model:open="moreOpen" title="More" :ui="{ container: 'pb-[calc(1rem+env(safe-area-inset-bottom))]' }">
         <button
           class="flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium"
-          :class="moreOpen || moreActive ? 'text-primary' : 'text-gray-500'"
+          :class="moreOpen || moreActive ? 'text-primary' : 'text-muted'"
           aria-label="More options"
         >
           <span
@@ -88,7 +77,7 @@ watch(
               v-for="opt in moreOptions"
               :key="opt.to"
               :to="opt.to"
-              class="flex items-center gap-3 rounded-md px-2 py-3 hover:bg-gray-50"
+              class="flex items-center gap-3 rounded-md px-2 py-3 hover:bg-muted"
               @click="moreOpen = false"
             >
               <span
@@ -97,15 +86,37 @@ watch(
                 <UIcon :name="opt.icon" class="size-5" />
               </span>
               <span class="flex-1">
-                <span class="block text-sm font-semibold text-gray-900">
+                <span class="block text-sm font-semibold text-highlighted">
                   {{ opt.label }}
                 </span>
-                <span class="block text-xs text-gray-500">
+                <span class="block text-xs text-muted">
                   {{ opt.description }}
                 </span>
               </span>
-              <UIcon name="i-lucide-chevron-right" class="size-4 text-gray-400" />
+              <UIcon name="i-lucide-chevron-right" class="size-4 text-dimmed" />
             </NuxtLink>
+
+            <label
+              class="flex cursor-pointer items-center gap-3 rounded-md px-2 py-3 hover:bg-muted"
+            >
+              <span
+                class="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+              >
+                <UIcon
+                  :name="isDark ? 'i-lucide-moon' : 'i-lucide-sun'"
+                  class="size-5"
+                />
+              </span>
+              <span class="flex-1">
+                <span class="block text-sm font-semibold text-highlighted">
+                  Dark mode
+                </span>
+                <span class="block text-xs text-muted">
+                  {{ isDark ? "On" : "Off" }}
+                </span>
+              </span>
+              <USwitch v-model="isDark" aria-label="Dark mode" />
+            </label>
           </div>
         </template>
       </UDrawer>

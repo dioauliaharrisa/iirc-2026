@@ -3,12 +3,12 @@ const router = useRouter();
 </script>
 
 <template>
-  <div class="min-h-dvh bg-gray-50 pb-24 text-gray-900">
+  <div class="min-h-dvh bg-muted pb-24 text-highlighted">
     <div
-      class="sticky top-0 z-10 flex items-center border-b border-gray-200 bg-white px-2 py-2"
+      class="sticky top-0 z-10 flex items-center border-b border-default bg-default px-2 py-2"
     >
       <button
-        class="flex size-10 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+        class="flex size-10 items-center justify-center rounded-md text-toned hover:bg-elevated"
         aria-label="Back"
         @click="router.push('/')"
       >
@@ -16,7 +16,7 @@ const router = useRouter();
       </button>
       <div class="flex-1 text-center">
         <p
-          class="text-[11px] font-semibold uppercase tracking-wide text-gray-500"
+          class="text-[11px] font-semibold uppercase tracking-wide text-muted"
         >
           IIRC 2026
         </p>
@@ -29,7 +29,7 @@ const router = useRouter();
       <section
         v-for="day in SCHEDULE"
         :key="day.day"
-        class="overflow-hidden rounded-lg border border-gray-200 bg-white"
+        class="overflow-hidden rounded-lg border border-default bg-default"
       >
         <h2 class="bg-secondary px-4 py-3 text-base font-semibold text-white">
           {{ day.day }}
@@ -37,10 +37,10 @@ const router = useRouter();
         <div
           v-for="([time, title, isBreak], i) in day.items"
           :key="i"
-          class="flex items-center gap-4 border-t border-gray-100 px-4 py-2.5 text-sm first-of-type:border-t-0"
-          :class="isBreak ? 'bg-gray-50 text-gray-600' : ''"
+          class="flex items-center gap-4 border-t border-muted px-4 py-2.5 text-sm first-of-type:border-t-0"
+          :class="isBreak ? 'bg-muted text-toned' : ''"
         >
-          <span class="w-28 shrink-0 tabular-nums text-gray-500">{{ time }}</span>
+          <span class="w-28 shrink-0 tabular-nums text-muted">{{ time }}</span>
           <span :class="isBreak ? 'font-medium' : 'font-semibold'">{{ title }}</span>
         </div>
       </section>
